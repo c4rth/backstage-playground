@@ -23,11 +23,26 @@ import {
 } from '../services/types';
 import { McaComponentStore } from './types';
 import { InputError } from '@backstage/errors';
+import { randomUUID } from 'crypto';
 
 const migrationsDir = resolvePackagePath(
   '@internal/plugin-mca-backend', // Package name
   'migrations', // Migrations directory
 );
+
+function toDbMcaRow(component: McaComponent): DbMcaRow {
+  return {
+    component: component.component,
+    type: component.component.startsWith('Operation') ? 'o' : 'e',
+    prd_version: component.prdVersion,
+    p1_version: component.p1Version,
+    p2_version: component.p2Version,
+    p3_version: component.p3Version,
+    p4_version: component.p4Version,
+    application_code: component.applicationCode,
+    package_name: component.packageName,
+  };
+}
 
 function mapMcaComponentOrderByField(field: string): string {
   switch (field) {
@@ -357,19 +372,83 @@ export class McaComponentDbStore implements McaComponentStore {
 
   async addOrUpdateMcaComponent(mcaComponent: McaComponent): Promise<void> {
     await this.db('mca_components')
-      .insert({
-        component: mcaComponent.component,
-        type: mcaComponent.component.startsWith('Operation') ? 'o' : 'e',
-        prd_version: mcaComponent.prdVersion,
-        p1_version: mcaComponent.p1Version,
-        p2_version: mcaComponent.p2Version,
-        p3_version: mcaComponent.p3Version,
-        p4_version: mcaComponent.p4Version,
-        application_code: mcaComponent.applicationCode,
-        package_name: mcaComponent.packageName,
-      })
+      .insert(toDbMcaRow(mcaComponent))
       .onConflict('component')
       .merge();
+  }
+
+  async beginMcaComponentSync(): Promise<string> {
+    const token = randomUUID();
+    await this.db('mca_metadata')
+      .insert({ key: 'component_sync_token', value: token })
+      .onConflict('key')
+      .merge();
+    return token;
+  }
+
+  async syncMcaComponents(snapshot: {
+    token: string;
+    components: McaComponent[];
+    versions: McaVersions;
+    lastModified?: Date;
+  }): Promise<number> {
+    if (snapshot.components.length === 0) {
+      throw new InputError('Cannot synchronize an empty component snapshot');
+    }
+
+    return this.db.transaction(async trx => {
+      // The conditional update locks the token until this transaction commits.
+      const current = await trx('mca_metadata')
+        .where({ key: 'component_sync_token', value: snapshot.token })
+        .update({ value: snapshot.token });
+      if (current !== 1) {
+        throw new Error(
+          'Component synchronization was superseded by a newer run',
+        );
+      }
+
+      for (let i = 0; i < snapshot.components.length; i += 100) {
+        await trx('mca_components')
+          .insert(snapshot.components.slice(i, i + 100).map(toDbMcaRow))
+          .onConflict('component')
+          .merge();
+      }
+
+      const names = new Set(snapshot.components.map(item => item.component));
+      const existing =
+        await trx<DbMcaRow>('mca_components').select('component');
+      const stale = existing
+        .filter(row => !names.has(row.component))
+        .map(row => row.component);
+      let deleted = 0;
+      for (let i = 0; i < stale.length; i += 200) {
+        deleted += await trx('mca_components')
+          .whereIn('component', stale.slice(i, i + 200))
+          .delete();
+      }
+
+      await trx('mca_versions')
+        .insert({
+          version: 'current',
+          p1_version: snapshot.versions.p1Version,
+          p2_version: snapshot.versions.p2Version,
+          p3_version: snapshot.versions.p3Version,
+          p4_version: snapshot.versions.p4Version,
+        })
+        .onConflict('version')
+        .merge();
+
+      if (snapshot.lastModified) {
+        await trx('mca_metadata')
+          .insert({
+            key: 'last_modified',
+            value: snapshot.lastModified.toISOString(),
+          })
+          .onConflict('key')
+          .merge();
+      }
+      return deleted;
+    });
   }
 
   async addOrUpdateBaseType(mcaBaseType: McaBaseType): Promise<void> {

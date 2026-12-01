@@ -1,4 +1,19 @@
-# MCA backend MCP tools
+# MCA backend
+
+## Component CSV synchronization
+
+The operations CSV is the authoritative snapshot for operations and elements.
+A successful scheduled import updates existing components by their unique name,
+including package changes, and removes component names absent from the CSV.
+The component updates, deletions, versions, and valid `Last-Modified` metadata
+are committed together. Empty, structurally invalid, or failed imports do not
+replace the snapshot; a newer import also supersedes an older run still in
+progress.
+
+The source must provide complete snapshots: a syntactically valid but truncated
+CSV can still cause deletions. Base types are synchronized separately.
+
+## MCP tools
 
 The metadata tool returns compact metadata; definition and basetype tools return
 complete parsed content. Successful frontend and REST responses are unchanged;

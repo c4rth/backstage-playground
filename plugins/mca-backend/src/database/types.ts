@@ -35,6 +35,14 @@ export interface McaComponentStore {
   addOrUpdateMcaComponent(mcaComponent: McaComponent): Promise<void>;
   addOrUpdateBaseType(baseType: McaBaseType): Promise<void>;
 
+  beginMcaComponentSync(): Promise<string>;
+  syncMcaComponents(snapshot: {
+    token: string;
+    components: McaComponent[];
+    versions: McaVersions;
+    lastModified?: Date;
+  }): Promise<number>;
+
   setLastModifiedDate(date: Date): Promise<void>;
   getLastModifiedDate(): Promise<Date | undefined>;
 }

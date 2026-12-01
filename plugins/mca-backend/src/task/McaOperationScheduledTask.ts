@@ -1,9 +1,10 @@
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { Config } from '@backstage/config';
+import { ServiceUnavailableError, toError } from '@backstage/errors';
+import { McaComponent, McaVersions } from '@internal/plugin-mca-common';
 import csv from 'csv-parser';
 import { Readable } from 'stream';
 import { McaComponentStore } from '../database';
-import { ServiceUnavailableError, toError } from '@backstage/errors';
 
 export type McaOperationScheduledTaskOptions = {
   logger: LoggerService;
@@ -27,9 +28,7 @@ export class McaOperationScheduledTask {
   }
 
   _getColumns(columnNumber: number) {
-    // Columns 4-8: component, prdVersion are first 2; applicationCode, packageName are last 2
-    // Middle columns (0-4): p1Version, p2Version, p3Version, p4Version
-    const baseColumns = {
+    return {
       component: '_0',
       prdVersion: '_1',
       p1Version: columnNumber >= 5 ? '_2' : undefined,
@@ -39,20 +38,17 @@ export class McaOperationScheduledTask {
       applicationCode: `_${columnNumber - 2}`,
       packageName: `_${columnNumber - 1}`,
     };
-    return baseColumns;
   }
 
-  async runAsync() {
-    const allOperationsCsvBaseUrl = this.config.getString(
-      'mcaComponents.operations.csvBaseUrl',
-    );
-    this.logger.info(
-      `Scheduled task: get all operations CSV from ${allOperationsCsvBaseUrl}`,
-    );
+  async runAsync(): Promise<void> {
+    const url = this.config.getString('mcaComponents.operations.csvBaseUrl');
+    this.logger.info(`Scheduled task: get all operations CSV from ${url}`);
+
     try {
+      const token = await this.mcaComponentsStore.beginMcaComponentSync();
       let response: Response;
       try {
-        response = await fetch(allOperationsCsvBaseUrl);
+        response = await fetch(url);
       } catch (error) {
         throw new ServiceUnavailableError('Failed to fetch CSV', error);
       }
@@ -62,113 +58,90 @@ export class McaOperationScheduledTask {
         );
       }
 
-      const lastModified = response.headers.get('Last-Modified');
-      if (lastModified) {
-        try {
-          this.logger.info(`CSV last modified: ${lastModified}`);
-          const lastModifiedDate = new Date(lastModified);
-          await this.mcaComponentsStore.setLastModifiedDate(lastModifiedDate);
-          const now = new Date();
-          const ageHours =
-            (now.getTime() - lastModifiedDate.getTime()) / 60000 / 60;
-          this.logger.info(`CSV age: ${ageHours} hours`);
-        } catch (error) {
-          this.logger.warn(`Failed to parse Last-Modified header: ${error}`);
+      const lastModifiedHeader = response.headers.get('Last-Modified');
+      let lastModified: Date | undefined;
+      if (lastModifiedHeader) {
+        const date = new Date(lastModifiedHeader);
+        if (Number.isNaN(date.getTime())) {
+          this.logger.warn(
+            `Invalid CSV Last-Modified header: ${lastModifiedHeader}`,
+          );
+        } else {
+          lastModified = date;
         }
       }
 
       const csvData = await response.text();
-      this.logger.info('CSV data fetched successfully');
+      const components: McaComponent[] = [];
+      const names = new Set<string>();
+      let versions: McaVersions | undefined;
+      let columnCount = 0;
+      let columns:
+        ReturnType<McaOperationScheduledTask['_getColumns']> | undefined;
+      const parser = Readable.from([csvData]).pipe(
+        csv({
+          separator: ';',
+          headers: true,
+          mapValues: ({ value }) => value.trim(),
+        }),
+      );
 
-      return new Promise<void>((resolve, reject) => {
-        const components: Array<any> = [];
-        let mcaVersions: any = null;
-        let isFirstRow = true;
-        let columns: any = null;
+      for await (const row of parser) {
+        const data: Record<string, string> = row;
+        if (!columns) {
+          columnCount = Object.keys(data).length;
+          if (columnCount < 4 || columnCount > 8) {
+            throw new Error(`Invalid CSV column count: ${columnCount}`);
+          }
+          columns = this._getColumns(columnCount);
+          versions = {
+            p1Version: columns.p1Version ? data[columns.p1Version] : '',
+            p2Version: columns.p2Version ? data[columns.p2Version] : '',
+            p3Version: columns.p3Version ? data[columns.p3Version] : '',
+            p4Version: columns.p4Version ? data[columns.p4Version] : '',
+          };
+          continue;
+        }
+        const name = data[columns.component];
+        if (!name?.startsWith('Operation') && !name?.startsWith('Element')) {
+          continue;
+        }
+        if (
+          Object.keys(data).length !== columnCount ||
+          !data[columns.packageName]
+        ) {
+          throw new Error(`Invalid CSV row for component ${name}`);
+        }
+        if (names.has(name)) {
+          throw new Error(`Duplicate component in CSV: ${name}`);
+        }
+        names.add(name);
+        components.push({
+          component: name,
+          prdVersion: data[columns.prdVersion],
+          p1Version: columns.p1Version ? data[columns.p1Version] : '',
+          p2Version: columns.p2Version ? data[columns.p2Version] : '',
+          p3Version: columns.p3Version ? data[columns.p3Version] : '',
+          p4Version: columns.p4Version ? data[columns.p4Version] : '',
+          applicationCode: data[columns.applicationCode],
+          packageName: data[columns.packageName],
+        });
+      }
 
-        Readable.from(csvData)
-          .pipe(
-            csv({
-              separator: ';',
-              headers: true,
-              mapValues: ({ value }) => value.trim(),
-            }),
-          )
-          .on('data', data => {
-            try {
-              if (isFirstRow) {
-                isFirstRow = false;
-                // Detect number of columns from first row
-                const columnCount = Object.keys(data).length;
-                columns = this._getColumns(columnCount);
-                mcaVersions = {
-                  p1Version: columns.p1Version ? data[columns.p1Version] : '',
-                  p2Version: columns.p2Version ? data[columns.p2Version] : '',
-                  p3Version: columns.p3Version ? data[columns.p3Version] : '',
-                  p4Version: columns.p4Version ? data[columns.p4Version] : '',
-                };
-                return; // Skip processing first row as component
-              }
-              if (
-                !data[columns.component].startsWith('Operation') &&
-                !data[columns.component].startsWith('Element')
-              )
-                return;
-              components.push({
-                component: data[columns.component],
-                prdVersion: data[columns.prdVersion],
-                p1Version: columns.p1Version ? data[columns.p1Version] : '',
-                p2Version: columns.p2Version ? data[columns.p2Version] : '',
-                p3Version: columns.p3Version ? data[columns.p3Version] : '',
-                p4Version: columns.p4Version ? data[columns.p4Version] : '',
-                applicationCode: data[columns.applicationCode],
-                packageName: data[columns.packageName],
-              });
-            } catch (error) {
-              this.logger.error(`Error processing row: ${error}`);
-            }
-          })
-          .on('end', async () => {
-            try {
-              // Batch database operations
-              const promises = [];
-
-              if (mcaVersions) {
-                promises.push(
-                  this.mcaComponentsStore.addOrUpdateMcaVersions(mcaVersions),
-                );
-              }
-
-              // Batch component updates
-              if (components.length > 0) {
-                promises.push(
-                  Promise.all(
-                    components.map(component =>
-                      this.mcaComponentsStore.addOrUpdateMcaComponent(
-                        component,
-                      ),
-                    ),
-                  ),
-                );
-              }
-
-              await Promise.all(promises);
-              this.logger.info(
-                `CSV data parsed successfully. Processed ${components.length} components`,
-              );
-              resolve();
-            } catch (error) {
-              this.logger.error(`Error updating database: ${error}`);
-              reject(error);
-            }
-          })
-          .on('error', error => {
-            this.logger.error(`Error parsing CSV: ${error.message}`);
-            reject(error);
-          });
+      if (!versions || components.length === 0) {
+        throw new Error('CSV contains no components; synchronization aborted');
+      }
+      const deleted = await this.mcaComponentsStore.syncMcaComponents({
+        token,
+        components,
+        versions,
+        lastModified,
       });
+      this.logger.info(
+        `CSV synchronized: processed ${components.length} components, deleted ${deleted}`,
+      );
     } catch (error) {
-      this.logger.error(`Error fetching CSV: ${toError(error).message}`);
+      this.logger.error(`Error synchronizing CSV: ${toError(error).message}`);
       throw error;
     }
   }

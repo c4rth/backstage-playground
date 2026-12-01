@@ -44,7 +44,7 @@
     "test": "backstage-cli package test"
   },
   "dependencies": {
-    "@backstage-community/plugin-azure-devops-common": "^0.29.0",
+    "@backstage-community/plugin-azure-devops-common": "^0.29.1",
     "@backstage/catalog-model": "backstage:^",
     "@backstage/core-components": "backstage:^",
     "@backstage/core-plugin-api": "backstage:^",

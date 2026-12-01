@@ -14,9 +14,9 @@ backend:
       - matchers:
           plugin: scaffolder
         level: debug
-      #- matchers:
-      #    plugin: mca
-      #  level: info
+      - matchers:
+          plugin: mca
+        level: debug
       #- matchers:
       #    plugin: api-platform
       #  level: debug

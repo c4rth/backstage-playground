@@ -5,8 +5,8 @@ import {
 
 export const healthDashboardMetadata = {
   title: 'Health Dashboards',
-  v1Title: 'Health Dashboards V1',
-  v2Title: 'Health Dashboards V2',
+  v1Title: 'Health Dashboard V1',
+  v2Title: 'Health Dashboard V2',
   mockDescription:
     'Enable the mock health dashboard endpoint for testing purposes',
 } as const;

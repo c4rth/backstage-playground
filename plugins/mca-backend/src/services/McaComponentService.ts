@@ -96,7 +96,7 @@ export class McaComponentService implements McaService {
         ...scheduleOperations,
         id: 'update-all-operations-csv',
         fn: async () => {
-          McaOperationScheduledTask.create({
+          await McaOperationScheduledTask.create({
             logger,
             mcaComponentsStore,
             config,
