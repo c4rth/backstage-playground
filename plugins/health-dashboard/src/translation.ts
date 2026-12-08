@@ -50,6 +50,7 @@ export const healthDashboardTranslationRef = createTranslationRef({
       filters: {
         applications: 'Applications',
         applicationLabel: 'Application',
+        showPtp: 'Show PTP',
         allApplications: 'All',
       },
       columns: {

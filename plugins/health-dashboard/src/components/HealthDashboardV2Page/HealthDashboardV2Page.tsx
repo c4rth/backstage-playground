@@ -1,6 +1,6 @@
 import { ResponseErrorPanel } from '@backstage/core-components';
 import { useTranslationRef } from '@backstage/frontend-plugin-api';
-import { Flex } from '@backstage/ui';
+import { Checkbox, Flex } from '@backstage/ui';
 import { Progress, useDocumentTitle } from '@internal/plugin-components-react';
 import { useCallback, useState } from 'react';
 import { healthDashboardTranslationRef } from '../../translation';
@@ -29,6 +29,7 @@ export const HealthDashboardV2Page = () => {
   } = useApplicationFilter();
   const [selectedEnvironment, setSelectedEnvironment] =
     useState<HealthDetailsSelection | null>(null);
+  const [showPtp, setShowPtp] = useState(false);
 
   const handleEnvironmentSelect = useCallback(
     (row: HealthV2MatrixRow, environment: string) => {
@@ -68,6 +69,9 @@ export const HealthDashboardV2Page = () => {
             selectedApplications={selectedApplications}
             onChange={updateApplications}
           />
+          <Checkbox isSelected={showPtp} onChange={setShowPtp}>
+            {t('dashboardV2Page.filters.showPtp')}
+          </Checkbox>
           <RefreshControls onRefresh={reload} isDisabled={isLoading} />
         </Flex>
       }
@@ -83,6 +87,7 @@ export const HealthDashboardV2Page = () => {
       ) : (
         <HealthMatrixTable
           healthData={healthData}
+          showPtp={showPtp}
           selectedApplications={selectedApplications}
           expandedApplications={expandedApplications}
           onToggleApplication={toggleApplication}

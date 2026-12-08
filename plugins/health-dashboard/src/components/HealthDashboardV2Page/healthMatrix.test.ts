@@ -109,6 +109,16 @@ describe('health matrix', () => {
     ]);
   });
 
+  it('omits PTP unless it is enabled', () => {
+    expect(getEnvironmentNames(data, false)).toEqual([
+      'TST',
+      'GTU',
+      'UAT',
+      'PRD',
+      'LAB',
+    ]);
+  });
+
   it('groups components by application without losing their probes', () => {
     const groups = groupHealthMatrix(buildHealthMatrix(data, ['app']));
     expect(groups).toEqual([

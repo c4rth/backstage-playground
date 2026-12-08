@@ -32,11 +32,16 @@ export function groupHealthMatrix(
   return [...groups.values()];
 }
 
-export function getEnvironmentNames(data: HealthV2Data): string[] {
+export function getEnvironmentNames(
+  data: HealthV2Data,
+  showPtp = true,
+): string[] {
   const additional = Object.keys(data)
     .filter(environment => !ENVIRONMENTS.includes(environment))
     .sort((a, b) => a.localeCompare(b));
-  return [...ENVIRONMENTS, ...additional];
+  return [...ENVIRONMENTS, ...additional].filter(
+    environment => showPtp || environment !== 'PTP',
+  );
 }
 
 export function buildHealthMatrix(

@@ -112,6 +112,7 @@ function getEnvironmentColumn(
 
 type HealthMatrixTableProps = {
   healthData: HealthV2Data;
+  showPtp: boolean;
   selectedApplications: readonly string[];
   expandedApplications: ReadonlySet<string>;
   onToggleApplication: (application: string) => void;
@@ -120,6 +121,7 @@ type HealthMatrixTableProps = {
 
 export const HealthMatrixTable = ({
   healthData,
+  showPtp,
   selectedApplications,
   expandedApplications,
   onToggleApplication,
@@ -128,8 +130,8 @@ export const HealthMatrixTable = ({
   const { t } = useTranslationRef(healthDashboardTranslationRef);
 
   const environmentNames = useMemo(
-    () => getEnvironmentNames(healthData),
-    [healthData],
+    () => getEnvironmentNames(healthData, showPtp),
+    [healthData, showPtp],
   );
 
   const columns = useMemo<ColumnConfig<TableRow>[]>(() => {
