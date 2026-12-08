@@ -222,6 +222,7 @@ techdocs:
 
 search:
   pg:
+    indexerBatchSize: 25
     highlightOptions:
       useHighlight: true # Used to enable to disable the highlight feature. The default value is true
       maxWord: 35 # Used to set the longest headlines to output. The default value is 35.
@@ -364,9 +365,10 @@ mcaComponents:
   baseTypes:
     baseUrl: http://localhost:8080/basetypes
     listBaseUrl: http://localhost:8080/basetypes/allclasses-frame.html
-    scheduleEnabled: false
+    scheduleEnabled: true
     schedule:
-      frequency: PT2M
+      frequency:
+        cron: '0 */2 * * *'
       timeout: PT30S
       initialDelay: PT1M
   operations:
@@ -374,7 +376,8 @@ mcaComponents:
     csvBaseUrl: http://localhost:8080/mca/alloperations.csv
     scheduleEnabled: true
     schedule:
-      frequency: PT2M
+      frequency:
+        cron: '0 */3 * * *'
       timeout: PT30S
       initialDelay: PT1M
   urlLocations:

@@ -11,6 +11,10 @@ import {
   ANNOTATION_SERVICE_NAME,
   ANNOTATION_SERVICE_PLATFORM,
   ANNOTATION_SERVICE_VERSION,
+  CATALOG_KIND,
+  CATALOG_METADATA_API_NAME,
+  CATALOG_METADATA_API_PROJECT,
+  CATALOG_METADATA_API_VERSION,
   CATALOG_METADATA_SERVICE_IMAGE_VERSION,
   CATALOG_METADATA_NAME,
   CATALOG_METADATA_NAMESPACE,
@@ -46,7 +50,7 @@ import {
   stringifyEntityRef,
 } from '@backstage/catalog-model';
 import {
-  fetchCatalogEntitiesWithOwnership,
+  streamCatalogEntitiesWithOwnership,
   getUserGroups,
   isUserGuest,
 } from '../common/utils';
@@ -54,6 +58,8 @@ import {
   CatalogService,
   catalogServiceRef,
 } from '@backstage/plugin-catalog-node';
+
+const API_RELATION_BATCH_SIZE = 100;
 
 function getFilter(serviceName?: string, system?: string): EntityFilterQuery {
   const filter: EntityFilterQuery = {
@@ -139,15 +145,14 @@ async function innerGetServices(
   return processServiceEntities(entities, orderBy);
 }
 
-// Shared function to fetch service entities with ownership filter
-async function fetchServiceEntities(
+function streamServiceEntities(
   catalog: CatalogService,
   auth: AuthService,
   fields: string[],
   ownershipType: OwnershipType,
   userEntityRef: string | undefined,
-): Promise<Entity[]> {
-  return fetchCatalogEntitiesWithOwnership({
+): AsyncIterable<Entity> {
+  return streamCatalogEntitiesWithOwnership({
     catalog,
     auth,
     filter: getFilter(undefined),
@@ -228,18 +233,18 @@ function parseDependencies(dependsOn: any): string[] {
 }
 
 // Process entities into ServiceDefinition array
-function processServiceEntities(
-  entities: Entity[],
+async function processServiceEntities(
+  entities: Iterable<Entity> | AsyncIterable<Entity>,
   orderBy: ServiceDefinitionsOptions | undefined,
   dependsOn?: string,
   search?: string,
   dependentsType?: DependentsType,
-): ServiceDefinition[] {
+): Promise<ServiceDefinition[]> {
   const mapServices = new Map<string, ServiceDefinition>();
   const versionMaps = new Map<string, Map<string, ServiceVersionDefinition>>();
   const searchLower = search?.toLowerCase();
 
-  for (const entity of entities) {
+  for await (const entity of entities) {
     if (!entity.metadata || !entity.spec) continue;
 
     const name =
@@ -373,7 +378,7 @@ export class ServiceServiceImpl implements ServiceService {
   async listServices(
     request: ServiceDefinitionsListRequest,
   ): Promise<ServiceDefinitionListResult> {
-    const entities = await fetchServiceEntities(
+    const entities = streamServiceEntities(
       this.catalog,
       this.auth,
       [
@@ -393,7 +398,7 @@ export class ServiceServiceImpl implements ServiceService {
     );
 
     // Combine filtering and grouping in single pass
-    const services = processServiceEntities(
+    const services = await processServiceEntities(
       entities,
       request.orderBy,
       request.dependsOn,
@@ -476,14 +481,31 @@ export class ServiceServiceImpl implements ServiceService {
     const apiEntities = new Map<string, Entity | undefined>();
     if (apiRefs.length > 0) {
       const credentials = await this.auth.getOwnServiceCredentials();
-      const resolvedEntities = await Promise.all(
-        apiRefs.map(targetRef =>
-          this.catalog.getEntityByRef(targetRef, { credentials }),
-        ),
-      );
-      apiRefs.forEach((targetRef, index) => {
-        apiEntities.set(targetRef, resolvedEntities[index]);
-      });
+      for (
+        let offset = 0;
+        offset < apiRefs.length;
+        offset += API_RELATION_BATCH_SIZE
+      ) {
+        const batch = apiRefs.slice(offset, offset + API_RELATION_BATCH_SIZE);
+        const resolvedEntities = await this.catalog.getEntitiesByRefs(
+          {
+            entityRefs: batch,
+            fields: [
+              CATALOG_KIND,
+              CATALOG_METADATA_NAME,
+              CATALOG_METADATA_NAMESPACE,
+              CATALOG_METADATA_API_NAME,
+              CATALOG_METADATA_API_PROJECT,
+              CATALOG_METADATA_API_VERSION,
+              CATALOG_SPEC_SYSTEM,
+            ],
+          },
+          { credentials },
+        );
+        batch.forEach((targetRef, index) => {
+          apiEntities.set(targetRef, resolvedEntities.items[index]);
+        });
+      }
     }
 
     const getApiDefinitions = (

@@ -13,8 +13,10 @@ type JavadocMember = {
   tags: DocumentationTag[];
 };
 
-export function parseJavadoc(html: string) {
-  const $ = cheerio.load(html);
+export type ParsedJavadoc = ReturnType<typeof parseJavadoc>;
+
+export function parseJavadoc(document: string | cheerio.CheerioAPI) {
+  const $ = typeof document === 'string' ? cheerio.load(document) : document;
   $(
     'script, style, noscript, nav, .topNav, .subNav, .bottomNav, .skipNav',
   ).remove();

@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@backstage-community/plugin-entity-validation": "^0.26.0",
-    "@backstage-community/plugin-shortcuts": "^0.27.0",
+    "@backstage-community/plugin-shortcuts": "^0.27.1",
     "@backstage-community/plugin-sonarqube": "^1.5.0",
     "@backstage-community/plugin-sonarqube-react": "^1.5.0",
     "@backstage/app-defaults": "backstage:^",

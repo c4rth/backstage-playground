@@ -1,6 +1,24 @@
 import { parseJavadoc } from './parseJavadoc';
+import { load } from 'cheerio';
 
 describe('parseJavadoc', () => {
+  it('extracts from an existing document without serializing it', () => {
+    const document = load(`
+      <section class="class-description">
+        <div class="type-signature">public class Example</div>
+        <div class="block">Example &amp; documentation.</div>
+      </section>
+    `);
+    jest.spyOn(document, 'html').mockImplementation(() => {
+      throw new Error('Document must not be serialized');
+    });
+
+    expect(parseJavadoc(document)).toMatchObject({
+      signature: 'public class Example',
+      description: 'Example & documentation.',
+    });
+  });
+
   it('extracts Java 8 documentation without navigation or duplicate summaries', () => {
     const result = parseJavadoc(`
       <head><style>unused CSS</style><script>unused script</script></head>

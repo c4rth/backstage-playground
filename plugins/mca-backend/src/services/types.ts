@@ -9,6 +9,7 @@ import {
   McaVersions,
 } from '@internal/plugin-mca-common';
 import type { SortDirection } from '@internal/plugin-mca-common';
+import type { ParsedJavadoc } from './parseJavadoc';
 
 export type McaComponentOrderByOptions = {
   field: McaComponentListFields;
@@ -72,6 +73,11 @@ export interface McaService {
     baseType: string;
     packageName: string;
   }): Promise<string>;
+
+  getParsedMcaBaseTypeJavadoc(request: {
+    baseType: string;
+    packageName: string;
+  }): Promise<ParsedJavadoc>;
 
   getMcaBaseTypeJavadocAsset(request: {
     path: string;

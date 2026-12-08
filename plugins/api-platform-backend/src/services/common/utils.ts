@@ -32,7 +32,7 @@ export function isUserGuest(userEntityRef: string | undefined): boolean {
   return !userEntityRef || userEntityRef.endsWith('guest');
 }
 
-export async function fetchCatalogEntitiesWithOwnership(options: {
+export async function* streamCatalogEntitiesWithOwnership(options: {
   catalog: CatalogService;
   auth: AuthService;
   filter: EntityFilterQuery;
@@ -40,31 +40,33 @@ export async function fetchCatalogEntitiesWithOwnership(options: {
   ownershipType: OwnershipType;
   userEntityRef: string | undefined;
   order?: EntityOrderQuery;
-}): Promise<Entity[]> {
+}): AsyncGenerator<Entity> {
   const { catalog, auth, filter, fields, ownershipType, userEntityRef, order } =
     options;
   if (ownershipType === 'owned' && isUserGuest(userEntityRef)) {
-    return [];
+    return;
   }
 
-  const [entities, userGroupRefs] = await Promise.all([
-    catalog
-      .getEntities(
-        { filter, fields, order },
-        { credentials: await auth.getOwnServiceCredentials() },
-      )
-      .then(response => response.items),
+  const userGroupRefs =
     ownershipType === 'owned' && userEntityRef
-      ? getUserGroups(catalog, auth, userEntityRef)
-      : Promise.resolve([] as string[]),
-  ]);
-
-  if (ownershipType === 'owned' && userEntityRef && userGroupRefs.length > 0) {
-    const groupSet = new Set(userGroupRefs);
-    return entities.filter(entity =>
-      groupSet.has(entity.spec?.owner?.toString() || ''),
-    );
+      ? await getUserGroups(catalog, auth, userEntityRef)
+      : [];
+  if (ownershipType === 'owned' && userGroupRefs.length === 0) {
+    return;
   }
 
-  return entities;
+  for await (const entities of catalog.streamEntities(
+    {
+      filter,
+      query:
+        ownershipType === 'owned'
+          ? { 'spec.owner': { $in: userGroupRefs } }
+          : undefined,
+      fields,
+      orderFields: order,
+    },
+    { credentials: await auth.getOwnServiceCredentials() },
+  )) {
+    yield* entities;
+  }
 }

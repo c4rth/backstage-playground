@@ -48,7 +48,7 @@ import { EntityFilterQuery, EntityOrderQuery } from '@backstage/catalog-client';
 import * as semver from 'semver';
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import {
-  fetchCatalogEntitiesWithOwnership,
+  streamCatalogEntitiesWithOwnership,
   getUserGroups,
   isUserGuest,
 } from '../common/utils';
@@ -115,11 +115,14 @@ async function innerGetApiVersions(
   return versions.sort((a, b) => semver.rcompare(a.version, b.version));
 }
 
-function getLatestByApiName(entities: Entity[], search?: string): Entity[] {
+async function getLatestByApiName(
+  entities: AsyncIterable<Entity>,
+  search?: string,
+): Promise<Entity[]> {
   const latest = new Map<string, { entity: Entity; version: semver.SemVer }>();
   const searchLower = search?.toLowerCase();
 
-  for (const item of entities) {
+  for await (const item of entities) {
     const apiName =
       item.metadata.annotations?.[ANNOTATION_API_NAME]?.toString();
     const apiType =
@@ -238,8 +241,7 @@ export interface ApiServiceOptions {
   auth: AuthService;
 }
 
-// Shared function to fetch API entities with ownership filter
-async function fetchApiEntities(
+function streamApiEntities(
   catalog: CatalogService,
   auth: AuthService,
   fields: string[],
@@ -247,8 +249,8 @@ async function fetchApiEntities(
   apiType: OpenApiType | 'all',
   userEntityRef: string | undefined,
   order?: EntityOrderQuery,
-): Promise<Entity[]> {
-  return fetchCatalogEntitiesWithOwnership({
+): AsyncIterable<Entity> {
+  return streamCatalogEntitiesWithOwnership({
     catalog,
     auth,
     filter:
@@ -345,7 +347,7 @@ export class ApiServiceImpl implements ApiService {
   async listApis(
     request: ApiDefinitionsListRequest,
   ): Promise<ApiDefinitionListResult> {
-    const entities = await fetchApiEntities(
+    const entities = streamApiEntities(
       this.catalog,
       this.auth,
       [
@@ -367,7 +369,7 @@ export class ApiServiceImpl implements ApiService {
     );
 
     // Combine filtering and grouping in single pass
-    const latestEntities = getLatestByApiName(entities, request.search);
+    const latestEntities = await getLatestByApiName(entities, request.search);
 
     const { offset, limit } = normalizePagination(
       request.offset,

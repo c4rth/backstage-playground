@@ -10,6 +10,10 @@ export type DbMcaRow = {
   package_name: string;
 };
 
+export type DbMcaStagingRow = DbMcaRow & {
+  sync_token: string;
+};
+
 export type DbVersionsRow = {
   version: string;
   p1_version: string;

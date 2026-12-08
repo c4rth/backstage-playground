@@ -11,6 +11,8 @@ import {
   McaComponentOrderByOptions,
 } from '../services/types';
 
+export const MCA_COMPONENT_SYNC_BATCH_SIZE = 100;
+
 export interface McaComponentStore {
   getMcaComponent(component: string): Promise<McaComponent | undefined>;
   getMcaComponents(
@@ -36,9 +38,10 @@ export interface McaComponentStore {
   addOrUpdateBaseType(baseType: McaBaseType): Promise<void>;
 
   beginMcaComponentSync(): Promise<string>;
+  stageMcaComponents(token: string, components: McaComponent[]): Promise<void>;
+  discardMcaComponentSync(token: string): Promise<void>;
   syncMcaComponents(snapshot: {
     token: string;
-    components: McaComponent[];
     versions: McaVersions;
     lastModified?: Date;
   }): Promise<number>;

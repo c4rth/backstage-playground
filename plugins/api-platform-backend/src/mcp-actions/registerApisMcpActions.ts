@@ -50,8 +50,9 @@ export function registerApisMcpActions(options: {
       includes all owners. offset defaults to 0; limit
       defaults to 20; limit must be between 1 and 100. hasMore indicates
       whether another page exists; request apis.nextOffset to continue.
-      Pagination occurs in memory after loading all matching catalog entities
-      and grouping their latest versions; limit bounds the response, not loading.
+      Pagination occurs in memory after streaming all matching catalog entities
+      and grouping their latest versions; limit bounds the response, not catalog
+      traversal or grouped state.
       Optional search matches API name, System, project, type, or description.
       Optional orderBy sorts by name, description, System, or type (ascending
       or descending), with

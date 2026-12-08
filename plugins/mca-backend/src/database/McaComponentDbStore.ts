@@ -16,12 +16,12 @@ import {
 } from '@internal/plugin-mca-common';
 
 import { Knex } from 'knex';
-import { DbBaseTypeRow, DbMcaRow } from './tables';
+import { DbBaseTypeRow, DbMcaRow, DbMcaStagingRow } from './tables';
 import {
   McaBaseTypeOrderByOptions,
   McaComponentOrderByOptions,
 } from '../services/types';
-import { McaComponentStore } from './types';
+import { MCA_COMPONENT_SYNC_BATCH_SIZE, McaComponentStore } from './types';
 import { InputError } from '@backstage/errors';
 import { randomUUID } from 'crypto';
 
@@ -29,6 +29,18 @@ const migrationsDir = resolvePackagePath(
   '@internal/plugin-mca-backend', // Package name
   'migrations', // Migrations directory
 );
+
+const COMPONENT_COLUMNS: (keyof DbMcaRow)[] = [
+  'component',
+  'type',
+  'prd_version',
+  'p1_version',
+  'p2_version',
+  'p3_version',
+  'p4_version',
+  'application_code',
+  'package_name',
+];
 
 function toDbMcaRow(component: McaComponent): DbMcaRow {
   return {
@@ -379,53 +391,112 @@ export class McaComponentDbStore implements McaComponentStore {
 
   async beginMcaComponentSync(): Promise<string> {
     const token = randomUUID();
-    await this.db('mca_metadata')
-      .insert({ key: 'component_sync_token', value: token })
-      .onConflict('key')
-      .merge();
+    await this.db.transaction(async trx => {
+      await trx('mca_metadata')
+        .insert({ key: 'component_sync_token', value: token })
+        .onConflict('key')
+        .merge();
+      // Older runs are now superseded, including any interrupted run's staging.
+      await trx('mca_component_staging').delete();
+    });
     return token;
+  }
+
+  private async lockComponentSync(
+    trx: Knex.Transaction,
+    token: string,
+  ): Promise<void> {
+    const current = await trx('mca_metadata')
+      .where({ key: 'component_sync_token', value: token })
+      .update({ value: token });
+    if (current !== 1) {
+      throw new Error(
+        'Component synchronization was superseded by a newer run',
+      );
+    }
+  }
+
+  async stageMcaComponents(
+    token: string,
+    components: McaComponent[],
+  ): Promise<void> {
+    if (
+      components.length === 0 ||
+      components.length > MCA_COMPONENT_SYNC_BATCH_SIZE
+    ) {
+      throw new InputError(
+        `Component staging batches must contain 1-${MCA_COMPONENT_SYNC_BATCH_SIZE} rows`,
+      );
+    }
+    await this.db.transaction(async trx => {
+      await this.lockComponentSync(trx, token);
+      const inserted = await trx<DbMcaStagingRow>('mca_component_staging')
+        .insert(
+          components.map(component => ({
+            ...toDbMcaRow(component),
+            sync_token: token,
+          })),
+        )
+        .onConflict(['sync_token', 'component'])
+        .ignore()
+        .returning('component');
+      if (inserted.length !== components.length) {
+        throw new InputError(
+          'Duplicate component in CSV; synchronization aborted',
+        );
+      }
+    });
+  }
+
+  async discardMcaComponentSync(token: string): Promise<void> {
+    await this.db('mca_component_staging')
+      .where({ sync_token: token })
+      .delete();
   }
 
   async syncMcaComponents(snapshot: {
     token: string;
-    components: McaComponent[];
     versions: McaVersions;
     lastModified?: Date;
   }): Promise<number> {
-    if (snapshot.components.length === 0) {
-      throw new InputError('Cannot synchronize an empty component snapshot');
-    }
-
     return this.db.transaction(async trx => {
-      // The conditional update locks the token until this transaction commits.
-      const current = await trx('mca_metadata')
-        .where({ key: 'component_sync_token', value: snapshot.token })
-        .update({ value: snapshot.token });
-      if (current !== 1) {
-        throw new Error(
-          'Component synchronization was superseded by a newer run',
-        );
-      }
+      await this.lockComponentSync(trx, snapshot.token);
 
-      for (let i = 0; i < snapshot.components.length; i += 100) {
+      let after: string | undefined;
+      let hasMore = true;
+      while (hasMore) {
+        const query = trx<DbMcaStagingRow>('mca_component_staging')
+          .select(COMPONENT_COLUMNS)
+          .where({ sync_token: snapshot.token })
+          .orderBy('component', 'asc')
+          .limit(MCA_COMPONENT_SYNC_BATCH_SIZE);
+        if (after !== undefined) {
+          query.where('component', '>', after);
+        }
+        const components = await query;
+        hasMore = components.length === MCA_COMPONENT_SYNC_BATCH_SIZE;
+        if (components.length === 0) break;
         await trx('mca_components')
-          .insert(snapshot.components.slice(i, i + 100).map(toDbMcaRow))
+          .insert(components)
           .onConflict('component')
           .merge();
+        after = components[components.length - 1].component;
+      }
+      if (after === undefined) {
+        throw new InputError('Cannot synchronize an empty component snapshot');
       }
 
-      const names = new Set(snapshot.components.map(item => item.component));
-      const existing =
-        await trx<DbMcaRow>('mca_components').select('component');
-      const stale = existing
-        .filter(row => !names.has(row.component))
-        .map(row => row.component);
-      let deleted = 0;
-      for (let i = 0; i < stale.length; i += 200) {
-        deleted += await trx('mca_components')
-          .whereIn('component', stale.slice(i, i + 200))
-          .delete();
-      }
+      const deleted = await trx('mca_components')
+        .whereNotExists(
+          trx('mca_component_staging')
+            .select(trx.raw('1'))
+            .where({ sync_token: snapshot.token })
+            .whereRaw('?? = ??', [
+              'mca_component_staging.component',
+              'mca_components.component',
+            ]),
+        )
+        .delete();
 
       await trx('mca_versions')
         .insert({
@@ -447,6 +518,9 @@ export class McaComponentDbStore implements McaComponentStore {
           .onConflict('key')
           .merge();
       }
+      await trx('mca_component_staging')
+        .where({ sync_token: snapshot.token })
+        .delete();
       return deleted;
     });
   }

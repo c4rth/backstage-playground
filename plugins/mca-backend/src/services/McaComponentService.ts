@@ -23,7 +23,12 @@ import {
 } from '@internal/plugin-mca-common';
 import { Config } from '@backstage/config';
 import { McaOperationScheduledTask, McaBaseTypeScheduledTask } from '../task';
-import { getMcaBaseTypeJavadoc, getMcaBaseTypeJavadocAsset } from './javadoc';
+import {
+  getMcaBaseTypeJavadoc,
+  getMcaBaseTypeJavadocAsset,
+  getParsedMcaBaseTypeJavadoc,
+} from './javadoc';
+import { ParsedJavadoc } from './parseJavadoc';
 import { getMcaXmlData } from './osml';
 import { XMLParser } from 'fast-xml-parser';
 import {
@@ -120,7 +125,7 @@ export class McaComponentService implements McaService {
         ...scheduleBaseTypes,
         id: 'update-basetypes',
         fn: async () => {
-          McaBaseTypeScheduledTask.create({
+          await McaBaseTypeScheduledTask.create({
             logger,
             mcaComponentsStore,
             config,
@@ -205,6 +210,17 @@ export class McaComponentService implements McaService {
     path: string;
   }): Promise<McaJavadocAsset> {
     return getMcaBaseTypeJavadocAsset(request, this.baseTypesUrl);
+  }
+
+  async getParsedMcaBaseTypeJavadoc(request: {
+    baseType: string;
+    packageName: string;
+  }): Promise<ParsedJavadoc> {
+    return getParsedMcaBaseTypeJavadoc(
+      request,
+      this.baseTypesUrl,
+      this.appBaseUrl,
+    );
   }
 
   async getLastModifiedDate(): Promise<Date | undefined> {

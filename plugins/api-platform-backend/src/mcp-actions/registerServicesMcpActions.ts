@@ -35,9 +35,9 @@ export function registerServicesMcpActions(options: {
       page includes items, offset, limit, totalCount, and hasMore. offset
       defaults to 0; limit defaults to 20 and must be between 1 and ${MAX_LIST_LIMIT}.
       Request services.nextOffset to continue. All matching catalog entities
-      are loaded and grouped before pagination in memory; limit bounds the
-      response, not loading. Optional search matches service name
-      or System; orderBy sorts by name or System (ascending or descending)
+      are streamed into groups before pagination in memory; limit bounds the
+      response, not catalog traversal or grouped state. Optional search matches
+      service name or System; orderBy sorts by name or System (ascending or descending)
       with stable tie-breaking. Optional dependsOn and dependentsType filter
       declared dependency relationships. Each summary includes name and
       serviceName (both logical names), catalogName (the synthesized name),

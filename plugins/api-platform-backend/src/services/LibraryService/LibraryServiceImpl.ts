@@ -27,7 +27,7 @@ import {
 import { EntityFilterQuery, EntityOrderQuery } from '@backstage/catalog-client';
 import * as semver from 'semver';
 import { Entity, RELATION_DEPENDENCY_OF } from '@backstage/catalog-model';
-import { fetchCatalogEntitiesWithOwnership } from '../common/utils';
+import { streamCatalogEntitiesWithOwnership } from '../common/utils';
 import {
   CatalogService,
   catalogServiceRef,
@@ -109,7 +109,10 @@ function isNewerVersion(
   return currentLower > existingLower;
 }
 
-function getLatestByLibraryName(entities: Entity[], search?: string): Entity[] {
+async function getLatestByLibraryName(
+  entities: AsyncIterable<Entity>,
+  search?: string,
+): Promise<Entity[]> {
   const latest = new Map<
     string,
     {
@@ -121,7 +124,7 @@ function getLatestByLibraryName(entities: Entity[], search?: string): Entity[] {
   >();
   const searchLower = search?.toLowerCase();
 
-  for (const item of entities) {
+  for await (const item of entities) {
     const libraryName =
       item.metadata.annotations?.[ANNOTATION_LIBRARY_NAME]?.toString();
     const system = item.spec?.system?.toString();
@@ -195,15 +198,15 @@ export interface LibraryServiceOptions {
   auth: AuthService;
 }
 
-async function fetchLibraryEntities(
+function streamLibraryEntities(
   catalog: CatalogService,
   auth: AuthService,
   fields: string[],
   ownershipType: OwnershipType,
   userEntityRef: string | undefined,
   order?: EntityOrderQuery,
-): Promise<Entity[]> {
-  return fetchCatalogEntitiesWithOwnership({
+): AsyncIterable<Entity> {
+  return streamCatalogEntitiesWithOwnership({
     catalog,
     auth,
     filter: {
@@ -230,7 +233,7 @@ export class LibraryServiceImpl implements LibraryService {
   async listLibraries(
     request: LibraryDefinitionsListRequest,
   ): Promise<LibraryDefinitionListResult> {
-    const entities = await fetchLibraryEntities(
+    const entities = streamLibraryEntities(
       this.catalog,
       this.auth,
       [
@@ -248,7 +251,10 @@ export class LibraryServiceImpl implements LibraryService {
     );
 
     // Combine filtering and grouping in single pass
-    const latestEntities = getLatestByLibraryName(entities, request.search);
+    const latestEntities = await getLatestByLibraryName(
+      entities,
+      request.search,
+    );
 
     const offset = request.offset ?? 0;
     const limit = request.limit ?? 20;

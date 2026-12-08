@@ -1,7 +1,6 @@
 import { ActionsRegistryService } from '@backstage/backend-plugin-api/alpha';
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { McaService } from '../services';
-import { parseJavadoc } from './parseJavadoc';
 import { NotFoundError } from '@backstage/errors';
 import {
   logMcpActionExecution,
@@ -48,11 +47,10 @@ export function registerMcaBasetypeMcpActions(options: {
       if (!basetype) {
         throw new NotFoundError(`Basetype ${input.name} not found`);
       }
-      const javaDoc = await mcaService.getMcaBaseTypeJavadoc({
+      const parsedJavadoc = await mcaService.getParsedMcaBaseTypeJavadoc({
         baseType: basetype.baseType,
         packageName: basetype.packageName,
       });
-      const parsedJavadoc = parseJavadoc(javaDoc);
       return {
         output: {
           javaDoc: {

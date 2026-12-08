@@ -3,7 +3,8 @@ import { z } from 'zod/v3';
 import { ActionsRegistryService } from '@backstage/backend-plugin-api/alpha';
 import { McaService } from '../services';
 import { registerMcaBasetypeMcpActions } from './registerMcaBasetypeMcpActions';
-import { NotFoundError } from '@backstage/errors';
+import { NotFoundError, ServiceUnavailableError } from '@backstage/errors';
+import { parseJavadoc } from '../services/parseJavadoc';
 
 const MAX_RESPONSE_BYTES = 32768;
 
@@ -27,6 +28,7 @@ describe('get-mca-basetype', () => {
     getMcaBaseTypesCount: jest.fn(),
     getMcaBaseType: jest.fn(),
     getMcaBaseTypeJavadoc: jest.fn(),
+    getParsedMcaBaseTypeJavadoc: jest.fn(),
     getMcaBaseTypeJavadocAsset: jest.fn(),
     getLastModifiedDate: jest.fn(),
     getParsedMcaComponentDefinition: jest.fn(),
@@ -39,11 +41,13 @@ describe('get-mca-basetype', () => {
       baseType: 'Example',
       packageName: 'demo',
     });
-    mcaService.getMcaBaseTypeJavadoc.mockResolvedValue(`
+    mcaService.getParsedMcaBaseTypeJavadoc.mockResolvedValue(
+      parseJavadoc(`
       <div class="description"><ul class="blockList"><li class="blockList">
         <pre>public class Example</pre><div class="block">Example API.</div>
       </li></ul></div>
-    `);
+    `),
+    );
   });
 
   function action() {
@@ -88,10 +92,11 @@ describe('get-mca-basetype', () => {
     expect(JSON.stringify(result.output)).not.toContain('<');
     expect(result.output).not.toHaveProperty('page');
     expect(result.output).not.toHaveProperty('format');
-    expect(mcaService.getMcaBaseTypeJavadoc).toHaveBeenCalledWith({
+    expect(mcaService.getParsedMcaBaseTypeJavadoc).toHaveBeenCalledWith({
       baseType: 'Example',
       packageName: 'demo',
     });
+    expect(mcaService.getMcaBaseTypeJavadoc).not.toHaveBeenCalled();
   });
 
   it('returns every member with complete documentation in one response', async () => {
@@ -100,7 +105,8 @@ describe('get-mca-basetype', () => {
       signature: `public void method${i}()`,
       description: `Documentation ${i}.`,
     }));
-    mcaService.getMcaBaseTypeJavadoc.mockResolvedValue(`
+    mcaService.getParsedMcaBaseTypeJavadoc.mockResolvedValue(
+      parseJavadoc(`
       <section class="class-description"><div class="type-signature">public class Example</div></section>
       <section class="method-details">${methods
         .map(
@@ -109,7 +115,8 @@ describe('get-mca-basetype', () => {
         <div class="block">${m.description}</div></section>`,
         )
         .join('')}</section>
-    `);
+    `),
+    );
     const { output } = await action().invoke();
     expect(output).toMatchObject({ javaDoc: { methods } });
     expect(output).not.toHaveProperty('page');
@@ -118,10 +125,12 @@ describe('get-mca-basetype', () => {
 
   it('returns oversized class and member documentation without chunking', async () => {
     const text = '\u6F22\u{1F680}'.repeat(20000);
-    mcaService.getMcaBaseTypeJavadoc.mockResolvedValue(`
+    mcaService.getParsedMcaBaseTypeJavadoc.mockResolvedValue(
+      parseJavadoc(`
       <section class="class-description"><div class="type-signature">public class Example</div><div class="block">${text}</div></section>
       <section class="method-details"><section class="detail"><h3>run</h3><div class="member-signature">void run()</div><div class="block">${text}</div></section></section>
-    `);
+    `),
+    );
     const { output } = await action().invoke();
     expect(Buffer.byteLength(JSON.stringify(output))).toBeGreaterThan(
       MAX_RESPONSE_BYTES,
@@ -141,16 +150,18 @@ describe('get-mca-basetype', () => {
   it('rejects a missing basetype', async () => {
     mcaService.getMcaBaseType.mockResolvedValue(undefined);
     await expect(action().invoke()).rejects.toBeInstanceOf(NotFoundError);
-    expect(mcaService.getMcaBaseTypeJavadoc).not.toHaveBeenCalled();
+    expect(mcaService.getParsedMcaBaseTypeJavadoc).not.toHaveBeenCalled();
   });
 
   it('propagates fetch and parsing failures', async () => {
-    mcaService.getMcaBaseTypeJavadoc.mockRejectedValueOnce(
+    mcaService.getParsedMcaBaseTypeJavadoc.mockRejectedValueOnce(
       new Error('Fetch failed'),
     );
     await expect(action().invoke()).rejects.toThrow('Fetch failed');
-    mcaService.getMcaBaseTypeJavadoc.mockResolvedValue(
-      '<body>Not found</body>',
+    mcaService.getParsedMcaBaseTypeJavadoc.mockRejectedValueOnce(
+      new ServiceUnavailableError(
+        'Invalid Javadoc: class declaration not found',
+      ),
     );
     await expect(action().invoke()).rejects.toThrow('Invalid Javadoc');
   });

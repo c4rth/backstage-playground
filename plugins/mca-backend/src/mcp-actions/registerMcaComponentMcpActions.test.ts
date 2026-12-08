@@ -27,6 +27,7 @@ describe('get-mca-component-definition', () => {
     getMcaBaseTypesCount: jest.fn(),
     getMcaBaseType: jest.fn(),
     getMcaBaseTypeJavadoc: jest.fn(),
+    getParsedMcaBaseTypeJavadoc: jest.fn(),
     getMcaBaseTypeJavadocAsset: jest.fn(),
     getLastModifiedDate: jest.fn(),
     getParsedMcaComponentDefinition: jest.fn(),

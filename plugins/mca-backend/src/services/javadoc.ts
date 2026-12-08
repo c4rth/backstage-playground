@@ -5,6 +5,7 @@ import {
   ServiceUnavailableError,
 } from '@backstage/errors';
 import { McaJavadocAsset } from './types';
+import { ParsedJavadoc, parseJavadoc } from './parseJavadoc';
 
 type McaBaseTypeJavadocRequest = {
   baseType: string;
@@ -139,11 +140,11 @@ function rewriteAssetUrls(
   });
 }
 
-export async function getMcaBaseTypeJavadoc(
+async function getJavadocDocument(
   request: McaBaseTypeJavadocRequest,
   baseTypesUrl: string,
   appBaseUrl: string,
-): Promise<string> {
+): Promise<JavadocDocument> {
   const sourceUrl = getSourceUrl(request, baseTypesUrl);
   const $ = cheerio.load(await fetchJavadoc(sourceUrl));
   removeNavigation($);
@@ -151,7 +152,26 @@ export async function getMcaBaseTypeJavadoc(
   rewriteBaseTypeLinks($, sourceUrl, appBaseUrl);
   appendNavigationHandler($, appBaseUrl);
   rewriteAssetUrls($, sourceUrl, baseTypesUrl);
-  return $.html();
+  return $;
+}
+
+export async function getMcaBaseTypeJavadoc(
+  request: McaBaseTypeJavadocRequest,
+  baseTypesUrl: string,
+  appBaseUrl: string,
+): Promise<string> {
+  const document = await getJavadocDocument(request, baseTypesUrl, appBaseUrl);
+  return document.html();
+}
+
+export async function getParsedMcaBaseTypeJavadoc(
+  request: McaBaseTypeJavadocRequest,
+  baseTypesUrl: string,
+  appBaseUrl: string,
+): Promise<ParsedJavadoc> {
+  return parseJavadoc(
+    await getJavadocDocument(request, baseTypesUrl, appBaseUrl),
+  );
 }
 
 export async function getMcaBaseTypeJavadocAsset(

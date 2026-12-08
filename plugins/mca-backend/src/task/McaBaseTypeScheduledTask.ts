@@ -4,6 +4,8 @@ import * as cheerio from 'cheerio';
 import { McaComponentStore } from '../database';
 import { ServiceUnavailableError, toError } from '@backstage/errors';
 
+const BASE_TYPE_BATCH_SIZE = 10;
+
 export type McaBaseTypeScheduledTaskOptions = {
   logger: LoggerService;
   mcaComponentsStore: McaComponentStore;
@@ -71,13 +73,18 @@ export class McaBaseTypeScheduledTask {
         }
       });
 
-      // Batch update to reduce database calls
       if (baseTypes.length > 0) {
-        await Promise.all(
-          baseTypes.map(item =>
-            this.mcaComponentsStore.addOrUpdateBaseType(item),
-          ),
-        );
+        for (
+          let offset = 0;
+          offset < baseTypes.length;
+          offset += BASE_TYPE_BATCH_SIZE
+        ) {
+          await Promise.all(
+            baseTypes
+              .slice(offset, offset + BASE_TYPE_BATCH_SIZE)
+              .map(item => this.mcaComponentsStore.addOrUpdateBaseType(item)),
+          );
+        }
         this.logger.info(`Processed ${baseTypes.length} base types`);
       }
     } catch (error) {
