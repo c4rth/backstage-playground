@@ -6,6 +6,7 @@ import {
 export const apiPlatformMetadata = {
   title: 'API Platform',
   apis: 'APIs',
+  mcaApis: 'MCA APIs',
   services: 'Services',
   systems: 'Systems',
   libraries: 'Libraries',
@@ -75,7 +76,7 @@ export const apiPlatformTranslationRef = createTranslationRef({
         experience: 'Experience',
         inner: 'Inner',
         'third-party': 'Third-party',
-        mca: 'Mca',
+        mca: 'MCA',
       },
     },
     serviceTable: {

@@ -59,8 +59,9 @@ export const SidebarContent = NavContentBlueprint.make({
           {nav.take('page:home')}
           {nav.take('page:api-platform/system-explorer')}
           {nav.take('page:api-platform/service-explorer')}
-          {nav.take('page:api-platform/api-explorer')}
           {nav.take('page:api-platform/library-explorer')}
+          {nav.take('page:api-platform/api-explorer')}
+          {nav.take('page:api-platform/mca-api-explorer')}
           {nav.take('page:mca/mca-components')}
           {nav.take('page:mca/mca-basetypes')}
           {nav.take('page:health-dashboards/dashboard-explorer')}

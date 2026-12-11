@@ -9,7 +9,11 @@ import { apiPlatformTranslationRef } from '../../translation';
 import { FullPage, PluginHeader } from '@backstage/ui';
 import { RiPuzzleFill } from '@remixicon/react';
 
-export const ApiExplorerPage = () => {
+type ApiExplorerPageProps = {
+  type: 'stored' | 'mca';
+};
+
+export const ApiExplorerPage = ({ type }: ApiExplorerPageProps) => {
   const { t } = useTranslationRef(apiPlatformTranslationRef);
   useDocumentTitle(t('apiExplorer.documentTitle'));
   return (
@@ -29,7 +33,7 @@ export const ApiExplorerPage = () => {
         }
       />
       <FullPage>
-        <ApiTable />
+        <ApiTable key={type} type={type} />
       </FullPage>
     </>
   );

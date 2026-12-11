@@ -175,15 +175,18 @@ function getTitle(
   );
 }
 
-export const ApiTable = () => {
+export const ApiTable = ({ type }: { type: 'stored' | 'mca' }) => {
   const { t } = useTranslationRef(apiPlatformTranslationRef);
   const apiPlatformApi = useApi(apiPlatformBackendApiRef);
   const [countRows, setCountRows] = useState(0);
   const [ownershipType, setOwnershipType] = useStoredOwnership(
     STORAGE_OWNERSHIP_KEY,
   );
-  const { initialValue: selectedType, storeValue: setSelectedType } =
+  const { initialValue: storedType, storeValue: storeSelectedType } =
     useStoredValue<OpenApiType>(STORAGE_TYPE_KEY, 'all');
+  const [selectedType, setSelectedType] = useState<OpenApiType>(() =>
+    type === 'mca' ? 'mca' : storedType,
+  );
   const { initialValue, storeValue } = useStoredValue(STORAGE_SEARCH_KEY);
 
   const fetchData = async ({
@@ -259,7 +262,13 @@ export const ApiTable = () => {
                     size="medium"
                     value={selectedType}
                     onChange={selected => {
-                      setSelectedType(selected as OpenApiType);
+                      const selectedApiType = OPENAPITYPE_LIST.find(
+                        option => option === selected,
+                      );
+                      if (selectedApiType) {
+                        setSelectedType(selectedApiType);
+                        storeSelectedType(selectedApiType);
+                      }
                     }}
                     aria-label={t('apiTable.typeLabel')}
                     options={getApiTypes(t)}

@@ -19,10 +19,12 @@ import {
   apiPlatformServiceRouteRef,
   apiPlatformSystemDefinitionRouteRef,
   apiPlatformSystemRouteRef,
+  mcaApiPlatformRouteRef,
 } from './routes';
 import {
   RiShapesLine,
   RiPuzzleFill,
+  RiPuzzleLine,
   RiCpuLine,
   RiBookShelfLine,
 } from '@remixicon/react';
@@ -44,7 +46,24 @@ const apiExplorerPage = PageBlueprint.make({
     path: '/api-platform/api',
     routeRef: apiPlatformRouteRef,
     loader: () =>
-      import('./components/ApiExplorerPage').then(m => <m.ApiExplorerPage />),
+      import('./components/ApiExplorerPage').then(m => (
+        <m.ApiExplorerPage type="stored" />
+      )),
+  },
+});
+
+const mcaApiExplorerPage = PageBlueprint.make({
+  name: 'mca-api-explorer',
+  params: {
+    noHeader: true,
+    icon: <RiPuzzleLine fontSize="inherit" />,
+    title: apiPlatformMetadata.mcaApis,
+    path: '/api-platform/mca-api',
+    routeRef: mcaApiPlatformRouteRef,
+    loader: () =>
+      import('./components/ApiExplorerPage').then(m => (
+        <m.ApiExplorerPage type="mca" />
+      )),
   },
 });
 
@@ -252,6 +271,7 @@ export default createFrontendPlugin({
   },
   extensions: [
     apiExplorerPage,
+    mcaApiExplorerPage,
     apiNoSystemPage,
     apiDefinitionPage,
     serviceExplorerPage,
