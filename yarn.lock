@@ -1294,9 +1294,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage-community/plugin-entity-validation@npm:^0.26.0":
-  version: 0.26.0
-  resolution: "@backstage-community/plugin-entity-validation@npm:0.26.0"
+"@backstage-community/plugin-entity-validation@npm:^0.26.1":
+  version: 0.26.1
+  resolution: "@backstage-community/plugin-entity-validation@npm:0.26.1"
   dependencies:
     "@backstage/catalog-client": "npm:^1.16.4"
     "@backstage/catalog-model": "npm:^1.10.3"
@@ -1315,16 +1315,16 @@ __metadata:
     "@material-ui/icons": "npm:^4.9.1"
     "@material-ui/lab": "npm:4.0.0-alpha.61"
     "@react-hookz/web": "npm:^25.0.0"
-    "@types/react": "npm:^16.13.1 || ^17.0.0 || ^18.0.0"
+    "@types/react": "npm:^18.0.0"
     "@uiw/react-codemirror": "npm:^4.9.3"
     lodash: "npm:^4.17.21"
     react-use: "npm:^17.2.4"
     yaml: "npm:^2.0.0"
   peerDependencies:
-    react: ^16.13.1 || ^17.0.0 || ^18.0.0
-    react-dom: ^16.13.1 || ^17.0.0 || ^18.0.0
-    react-router-dom: 6.0.0-beta.0 || ^6.3.0
-  checksum: 10/55b39c612c637df0347145392b10f5a76bb89ec4bddb7d40230792d6377162951ac105e1c12a15255147bac183f2467f1b3e7ea4405715a9a1eb321b4237cacf
+    react: ^18.0.0
+    react-dom: ^18.0.0
+    react-router-dom: ^6.30.2
+  checksum: 10/985e3b0be80fdc74773939f90967d664e26ddf9a667ed0f8ba72abb1a1febfbfb4039d0b54bf8d7d9759cb1811a2177d6d16c6be367c98df3403cbfc107aa8f2
   languageName: node
   linkType: hard
 
@@ -1343,9 +1343,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage-community/plugin-shortcuts@npm:^0.27.1":
-  version: 0.27.1
-  resolution: "@backstage-community/plugin-shortcuts@npm:0.27.1"
+"@backstage-community/plugin-shortcuts@npm:^0.27.2":
+  version: 0.27.2
+  resolution: "@backstage-community/plugin-shortcuts@npm:0.27.2"
   dependencies:
     "@backstage/core-components": "npm:^0.18.16"
     "@backstage/core-plugin-api": "npm:^1.13.0"
@@ -1354,16 +1354,16 @@ __metadata:
     "@backstage/types": "npm:^1.2.2"
     "@material-ui/core": "npm:^4.12.2"
     "@material-ui/icons": "npm:^4.9.1"
-    "@types/react": "npm:^16.13.1 || ^17.0.0 || ^18.0.0"
+    "@types/react": "npm:^18.0.0"
     react-hook-form: "npm:^7.12.2"
     react-use: "npm:^17.2.4"
     uuid: "npm:^13.0.0"
     zen-observable: "npm:^0.10.0"
   peerDependencies:
-    react: ^16.13.1 || ^17.0.0 || ^18.0.0
-    react-dom: ^16.13.1 || ^17.0.0 || ^18.0.0
-    react-router-dom: 6.0.0-beta.0 || ^6.3.0
-  checksum: 10/584e2514867f8d26b37e0aa13a534f49f8212db089592e36c5f46fdb537ea0d2fe7a314f5914874cec743012d7e078340bf9996e0a82152d2c3dd20b3ff27059
+    react: ^18.0.0
+    react-dom: ^18.0.0
+    react-router-dom: ^6.30.2
+  checksum: 10/e0f5aa7100a00ffc66c3710c4095615b565016e283062e070590bf0879efcaf1b167b778a0a71ecac19365fc35628e8e8f7c3f6cad4f0d300ecc6f5a47d0e7f4
   languageName: node
   linkType: hard
 
@@ -1386,25 +1386,25 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage-community/plugin-sonarqube-react@npm:^1.5.0":
-  version: 1.5.0
-  resolution: "@backstage-community/plugin-sonarqube-react@npm:1.5.0"
+"@backstage-community/plugin-sonarqube-react@npm:^1.5.1":
+  version: 1.5.1
+  resolution: "@backstage-community/plugin-sonarqube-react@npm:1.5.1"
   dependencies:
     "@backstage/catalog-model": "npm:^1.10.3"
     "@backstage/core-plugin-api": "npm:^1.13.0"
   peerDependencies:
-    react: ^16.13.1 || ^17.0.0 || ^18.0.0
-    react-dom: ^16.13.1 || ^17.0.0 || ^18.0.0
-    react-router-dom: 6.0.0-beta.0 || ^6.3.0
-  checksum: 10/c409427069df7fede62f7b44bde98087920c58722fc04cf70af88169adde5a0918b9303eccdcb7c9bde4f878fb7df61664d73c876b7d2776d74cccba0c739658
+    react: ^18.0.0
+    react-dom: ^18.0.0
+    react-router-dom: ^6.30.2
+  checksum: 10/6a9deff61856befa93e1cae21b0d1422981e14482ce8d60534047fbd2f176560290df0c5a82b511ec591c62321297fd18fd1a21619ce9d34a82eeabc1992e7bd
   languageName: node
   linkType: hard
 
-"@backstage-community/plugin-sonarqube@npm:^1.5.0":
-  version: 1.5.0
-  resolution: "@backstage-community/plugin-sonarqube@npm:1.5.0"
+"@backstage-community/plugin-sonarqube@npm:^1.5.1":
+  version: 1.5.1
+  resolution: "@backstage-community/plugin-sonarqube@npm:1.5.1"
   dependencies:
-    "@backstage-community/plugin-sonarqube-react": "npm:^1.5.0"
+    "@backstage-community/plugin-sonarqube-react": "npm:^1.5.1"
     "@backstage/catalog-model": "npm:^1.10.3"
     "@backstage/core-compat-api": "npm:^0.6.0"
     "@backstage/core-components": "npm:^0.18.16"
@@ -1416,16 +1416,16 @@ __metadata:
     "@material-ui/core": "npm:^4.12.2"
     "@material-ui/icons": "npm:^4.9.1"
     "@material-ui/styles": "npm:^4.10.0"
-    "@types/react": "npm:^16.13.1 || ^17.0.0 || ^18.0.0"
+    "@types/react": "npm:^18.0.0"
     cross-fetch: "npm:^4.0.0"
     luxon: "npm:^3.0.0"
     rc-progress: "npm:4.0.0"
     react-use: "npm:^17.2.4"
   peerDependencies:
-    react: ^16.13.1 || ^17.0.0 || ^18.0.0
-    react-dom: ^16.13.1 || ^17.0.0 || ^18.0.0
-    react-router-dom: 6.0.0-beta.0 || ^6.3.0
-  checksum: 10/11c6a0ea181f74ad0a7db64a80f0e78efb365e5dfb6fb030dcf089d36c20de9d9a978a4201ed9d87b0154e42f8ce80c47e8b8f643351f7db6ec9de84207915a3
+    react: ^18.0.0
+    react-dom: ^18.0.0
+    react-router-dom: ^6.30.2
+  checksum: 10/35c6f1585256c323f2ae98f02b32025da277c68f439c251a81a0274c0d8221316d9b5bec548f46bd785a89c402380121ead943d87e5c17aec441f27c89441cb7
   languageName: node
   linkType: hard
 
@@ -5762,8 +5762,8 @@ __metadata:
   resolution: "@internal/plugin-api-platform@workspace:plugins/api-platform"
   dependencies:
     "@backstage-community/plugin-azure-devops-common": "npm:^0.29.1"
-    "@backstage-community/plugin-sonarqube": "npm:^1.5.0"
-    "@backstage-community/plugin-sonarqube-react": "npm:^1.5.0"
+    "@backstage-community/plugin-sonarqube": "npm:^1.5.1"
+    "@backstage-community/plugin-sonarqube-react": "npm:^1.5.1"
     "@backstage/catalog-model": "backstage:^"
     "@backstage/cli": "backstage:^"
     "@backstage/core-components": "backstage:^"
@@ -5918,7 +5918,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@internal/plugin-catalog-admin@workspace:plugins/catalog-admin"
   dependencies:
-    "@backstage-community/plugin-entity-validation": "npm:^0.26.0"
+    "@backstage-community/plugin-entity-validation": "npm:^0.26.1"
     "@backstage/catalog-client": "backstage:^"
     "@backstage/catalog-model": "backstage:^"
     "@backstage/cli": "backstage:^"
@@ -6180,7 +6180,7 @@ __metadata:
     d3-zoom: "npm:^3.0.0"
     jest: "npm:^30"
     jsdom: "npm:^27"
-    mermaid: "npm:^12.4.0"
+    mermaid: "npm:^12.4.1"
     react: "npm:^18.0.2"
     react-dom: "npm:^18.0.2"
     react-router-dom: "npm:^6.3.0"
@@ -6214,13 +6214,13 @@ __metadata:
     "@remixicon/react": "npm:>=4.6.0 <4.9.0"
     "@types/lodash": "npm:^4.14.202"
     "@types/react": "npm:^18.0.0"
-    "@uiw/codemirror-theme-vscode": "npm:^4.25.13"
-    "@uiw/react-codemirror": "npm:^4.25.13"
+    "@uiw/codemirror-theme-vscode": "npm:^4.25.14"
+    "@uiw/react-codemirror": "npm:^4.25.14"
     asn1js: "npm:^3.0.7"
     cronstrue: "npm:^3.24.0"
     crypto-es: "npm:^3.1.3"
     jose: "npm:^6.2.10"
-    jsonata: "npm:^2.3.0"
+    jsonata: "npm:^2.3.3"
     jwt-decode: "npm:^4.0.0"
     lodash: "npm:^4.17.23"
     pkijs: "npm:^3.4.3"
@@ -13827,7 +13827,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@uiw/codemirror-theme-vscode@npm:^4.25.13":
+"@uiw/codemirror-theme-vscode@npm:^4.25.14":
   version: 4.25.14
   resolution: "@uiw/codemirror-theme-vscode@npm:4.25.14"
   dependencies:
@@ -13853,7 +13853,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@uiw/react-codemirror@npm:^4.25.13, @uiw/react-codemirror@npm:^4.9.3":
+"@uiw/react-codemirror@npm:^4.25.14, @uiw/react-codemirror@npm:^4.9.3":
   version: 4.25.14
   resolution: "@uiw/react-codemirror@npm:4.25.14"
   dependencies:
@@ -14652,10 +14652,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "app@workspace:packages/app"
   dependencies:
-    "@backstage-community/plugin-entity-validation": "npm:^0.26.0"
-    "@backstage-community/plugin-shortcuts": "npm:^0.27.1"
-    "@backstage-community/plugin-sonarqube": "npm:^1.5.0"
-    "@backstage-community/plugin-sonarqube-react": "npm:^1.5.0"
+    "@backstage-community/plugin-entity-validation": "npm:^0.26.1"
+    "@backstage-community/plugin-shortcuts": "npm:^0.27.2"
+    "@backstage-community/plugin-sonarqube": "npm:^1.5.1"
+    "@backstage-community/plugin-sonarqube-react": "npm:^1.5.1"
     "@backstage/app-defaults": "backstage:^"
     "@backstage/catalog-model": "backstage:^"
     "@backstage/cli": "backstage:^"
@@ -24029,10 +24029,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"jsonata@npm:^2.3.0":
-  version: 2.3.2
-  resolution: "jsonata@npm:2.3.2"
-  checksum: 10/992f4e1d250b72773bf97e99c4f845e7589c96d3c9bb9d7cb784fddb486cd7b583fcdef8850217340be50854d4a081a78973884b06b67205ba4620fc71ab8371
+"jsonata@npm:^2.3.3":
+  version: 2.3.3
+  resolution: "jsonata@npm:2.3.3"
+  checksum: 10/0a275d0cc35ab0f293207ae88b9929898c91629f95d3656057d419f4b7e162a03929ed7b7515e67fbc8565d4855aeeb5df8e329d95e971eb16ced6033e1e6557
   languageName: node
   linkType: hard
 
@@ -25403,7 +25403,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"mermaid@npm:^12.4.0":
+"mermaid@npm:^12.4.1":
   version: 12.4.1
   resolution: "mermaid@npm:12.4.1"
   dependencies:
