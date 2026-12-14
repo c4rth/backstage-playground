@@ -145,12 +145,17 @@ export const McaOperationAboutTab = memo<McaOperationAboutTabProps>(
       error: mcaApisError,
     } = useAsync(async () => {
       if (!operationName) return [];
-
+      const operationIds = [
+        operationName,
+        operationName.startsWith('Operation')
+        ? operationName.slice('Operation'.length)
+        : `Operation${operationName}`
+      ];
       const { items } = await catalogApi.getEntities({
         filter: {
           kind: ['API'],
           'metadata.annotations.api.depo.be/type': ['mca'],
-          ['spec.x-operation-id']: ["OperationAmericanPie", "AmericanPie"],
+          ['spec.x-operation-id']: operationIds,
         },
         fields: ['metadata', 'spec.system'],
       });
