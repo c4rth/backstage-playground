@@ -4,10 +4,6 @@ export const apiPlatformRouteRef = createRouteRef({
   id: 'api-platform',
 });
 
-export const mcaApiPlatformRouteRef = createRouteRef({
-  id: 'mca-api-platform',
-});
-
 export const apiPlatformApiDefinitionRouteRef = createRouteRef({
   id: 'api-platform-api-definition',
   params: ['system', 'name'],

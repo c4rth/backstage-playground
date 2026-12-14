@@ -1,4 +1,8 @@
-import { CopyTextButton, MarkdownContent } from '@backstage/core-components';
+import {
+  CopyTextButton,
+  MarkdownContent,
+  ResponseErrorPanel,
+} from '@backstage/core-components';
 import { AboutField } from '@backstage/plugin-catalog';
 import { EntityInfoCard } from '@backstage/plugin-catalog-react';
 import { Grid, Text, Link } from '@backstage/ui';
@@ -7,15 +11,53 @@ import styles from './McaOperationAboutTab.module.css';
 import { convertUrlLocation, UrlLocations } from './convertUrlLocations';
 import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { mcaTranslationRef } from '../../translation';
+import { useApi } from '@backstage/core-plugin-api';
+import { catalogApiRef } from '@backstage/plugin-catalog-react';
+import { useAsync } from 'react-use';
+import {
+  ANNOTATION_API_NAME,
+  ANNOTATION_API_VERSION,
+  API_NO_SYSTEM,
+} from '@internal/plugin-api-platform-common';
+
+type McaApiEntity = {
+  metadata: {
+    name: string;
+    annotations?: Record<string, string>;
+  };
+  spec?: {
+    system?: string;
+  };
+};
+
+function getMcaApiLinks(entities: McaApiEntity[]) {
+  return entities.map(entity => {
+    const name =
+      entity.metadata.annotations?.[ANNOTATION_API_NAME]?.toString() ??
+      entity.metadata.name;
+    const system = entity.spec?.system?.toString() ?? API_NO_SYSTEM;
+    const version =
+      entity.metadata.annotations?.[ANNOTATION_API_VERSION]?.toString();
+    const versionParam = version
+      ? `?version=${encodeURIComponent(version)}`
+      : '';
+
+    return {
+      href: `/api-platform/api/${encodeURIComponent(system)}/${encodeURIComponent(name)}${versionParam}`,
+      label: version ? `${name} ${version}` : name,
+      key: `${system}/${name}/${version ?? ''}`,
+    };
+  });
+}
 
 const FieldDisplay = memo<{
   label: string;
   value:
-    | string
-    | number
-    | boolean
-    | { url: string; originalUrl?: string }
-    | undefined;
+  | string
+  | number
+  | boolean
+  | { url: string; originalUrl?: string }
+  | undefined;
   className: string;
   showCopyButton?: boolean;
 }>(({ label, value, className, showCopyButton = false }) => {
@@ -95,6 +137,27 @@ export interface McaOperationAboutTabProps {
 export const McaOperationAboutTab = memo<McaOperationAboutTabProps>(
   ({ operationAnalyze, operation, urlLocations }) => {
     const { t } = useTranslationRef(mcaTranslationRef);
+    const catalogApi = useApi(catalogApiRef);
+    const operationName = operation?.name;
+    const {
+      value: mcaApiEntities = [],
+      loading: mcaApisLoading,
+      error: mcaApisError,
+    } = useAsync(async () => {
+      if (!operationName) return [];
+
+      const { items } = await catalogApi.getEntities({
+        filter: {
+          kind: ['API'],
+          'metadata.annotations.api.depo.be/type': ['mca'],
+          ['spec.x-operation-id']: ["OperationAmericanPie", "AmericanPie"],
+        },
+        fields: ['metadata', 'spec.system'],
+      });
+
+      return items;
+    }, [catalogApi, operationName]);
+    const mcaApiLinks = getMcaApiLinks(mcaApiEntities);
     const fieldConfigs = [
       {
         label: t('operationAbout.package'),
@@ -157,6 +220,24 @@ export const McaOperationAboutTab = memo<McaOperationAboutTabProps>(
     return (
       <EntityInfoCard title={t('operationAbout.title')}>
         <Grid.Root columns="1">
+          <Grid.Item>
+            <AboutField label={t('operationAbout.mcaApi')}>
+              {mcaApisError && <ResponseErrorPanel error={mcaApisError} />}
+              {!mcaApisError &&
+                (mcaApisLoading || mcaApiLinks.length === 0
+                  ? '-'
+                  : mcaApiLinks.map(api => (
+                    <div key={api.key}>
+                      <Link href={api.href}
+                        color="info"
+                        standalone
+                        weight="bold">
+                        {api.label}
+                      </Link>
+                    </div>
+                  )))}
+            </AboutField>
+          </Grid.Item>
           {fieldConfigs.map(config => (
             <FieldDisplay
               key={config.label}

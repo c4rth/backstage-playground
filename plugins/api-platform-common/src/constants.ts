@@ -28,11 +28,13 @@ export const CATALOG_METADATA_SERVICE_PLATFORM = `${CATALOG_METADATA_ANNOTATIONS
 export const CATALOG_METADATA_LIBRARY_NAME = `${CATALOG_METADATA_ANNOTATIONS}.${ANNOTATION_LIBRARY_NAME}`;
 export const CATALOG_METADATA_LIBRARY_VERSION = `${CATALOG_METADATA_ANNOTATIONS}.${ANNOTATION_LIBRARY_VERSION}`;
 
+export const X_OPERATION_ID = 'x-operation-id';
 export const CATALOG_SPEC_LIFECYCLE = 'spec.lifecycle';
 export const CATALOG_SPEC_OWNER = 'spec.owner';
 export const CATALOG_SPEC_SYSTEM = 'spec.system';
 export const CATALOG_SPEC_TYPE = 'spec.type';
 export const CATALOG_SPEC_DEPENDS_ON = 'spec.dependsOn';
+export const CATALOG_SPEC_X_OPERATION_ID = `spec.${X_OPERATION_ID}`;
 export const CATALOG_RELATIONS = 'relations';
 export const CATALOG_KIND = 'kind';
 

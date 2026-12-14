@@ -42,7 +42,7 @@ describe('ApiTable type navigation', () => {
 
   it('starts with mca even when another type is saved, and allows changing it', async () => {
     sessionStorage.setItem('apisTablePageType', 'enterprise');
-    renderInTestApp(<ApiTable type="mca" />, {
+    renderInTestApp(<ApiTable />, {
       apis: [[apiPlatformBackendApiRef, api]],
     });
 
@@ -71,7 +71,7 @@ describe('ApiTable type navigation', () => {
     if (saved) {
       sessionStorage.setItem('apisTablePageType', saved);
     }
-    renderInTestApp(<ApiTable type="stored" />, {
+    renderInTestApp(<ApiTable />, {
       apis: [[apiPlatformBackendApiRef, api]],
     });
 

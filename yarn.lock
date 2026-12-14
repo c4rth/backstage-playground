@@ -6044,6 +6044,7 @@ __metadata:
     "@backstage/plugin-search-common": "backstage:^"
     "@backstage/plugin-search-react": "backstage:^"
     "@backstage/ui": "backstage:^"
+    "@internal/plugin-api-platform-common": "workspace:^"
     "@internal/plugin-components-react": "workspace:^"
     "@internal/plugin-mca-common": "workspace:^"
     "@remixicon/react": "npm:>=4.6.0 <4.9.0"

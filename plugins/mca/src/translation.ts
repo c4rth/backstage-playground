@@ -98,6 +98,7 @@ export const mcaTranslationRef = createTranslationRef({
     },
     operationAbout: {
       title: 'About',
+      mcaApi: 'MCA API',
       package: 'Package',
       extends: 'Extends',
       version: 'Operation Version',

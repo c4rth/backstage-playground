@@ -175,7 +175,7 @@ function getTitle(
   );
 }
 
-export const ApiTable = ({ type }: { type: 'stored' | 'mca' }) => {
+export const ApiTable = () => {
   const { t } = useTranslationRef(apiPlatformTranslationRef);
   const apiPlatformApi = useApi(apiPlatformBackendApiRef);
   const [countRows, setCountRows] = useState(0);
@@ -185,7 +185,7 @@ export const ApiTable = ({ type }: { type: 'stored' | 'mca' }) => {
   const { initialValue: storedType, storeValue: storeSelectedType } =
     useStoredValue<OpenApiType>(STORAGE_TYPE_KEY, 'all');
   const [selectedType, setSelectedType] = useState<OpenApiType>(() =>
-    type === 'mca' ? 'mca' : storedType,
+    storedType,
   );
   const { initialValue, storeValue } = useStoredValue(STORAGE_SEARCH_KEY);
 

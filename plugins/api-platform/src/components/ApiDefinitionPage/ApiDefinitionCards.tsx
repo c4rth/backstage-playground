@@ -1,7 +1,7 @@
 import { CodeSnippet, CopyTextButton } from '@backstage/core-components';
 import { useTranslationRef, coreApis } from '@backstage/frontend-plugin-api';
 import { apiPlatformTranslationRef } from '../../translation';
-import { ApiEntity } from '@backstage/catalog-model';
+import { ApiEntity, Entity } from '@backstage/catalog-model';
 import {
   EntityInfoCard,
   EntityRefLink,
@@ -11,7 +11,9 @@ import { AboutField } from '@backstage/plugin-catalog';
 import {
   ANNOTATION_API_NAME,
   ANNOTATION_API_PROJECT,
+  ANNOTATION_API_TYPE,
   ANNOTATION_API_VERSION,
+  X_OPERATION_ID,
 } from '@internal/plugin-api-platform-common';
 import { OpenApiDefinitionWidget } from '@internal/plugin-api-swagger-docs';
 import { ApiRelationCard } from './ApiRelationCard';
@@ -99,10 +101,32 @@ export const ApiDefinitionInfoCard = () => {
 </dependency>
 `;
 
-  const isMcaApi = entity.metadata.annotations?.['api.depo.be/type'] === 'mca';
+  const isMcaApi = entity.metadata.annotations?.[ANNOTATION_API_TYPE] === 'mca';
+  const mcaOperations = new Map<string, string>();
+  if (isMcaApi) {
+    const temp = (entity as Entity).spec?.[X_OPERATION_ID];
+    let operationIds: string[] = [];
+    if (Array.isArray(temp)) {
+      operationIds = temp.filter(
+        (value): value is string => typeof value === 'string',
+      );
+    } else if (typeof temp === 'string') {
+      operationIds = [temp];
+    }
+
+    for (const operationId of operationIds) {
+      mcaOperations.set(
+        operationId,
+        operationId.startsWith('Operation')
+          ? operationId
+          : `Operation${operationId}`,
+      );
+    }
+  }
   const isDeadCommonComponents =
-    entity.metadata.annotations?.['api.depo.be/name'] === 'common-components' &&
-    entity.metadata.annotations?.['api.depo.be/project'] === 'dead';
+    entity.metadata.annotations?.[ANNOTATION_API_NAME] ===
+    'common-components' &&
+    entity.metadata.annotations?.[ANNOTATION_API_PROJECT] === 'dead';
 
   return (
     <EntityInfoCard title={t('apiDefinition.about')}>
@@ -112,7 +136,7 @@ export const ApiDefinitionInfoCard = () => {
         </AboutField>
       </Box>
       <ComponentAboutContent entity={entity} />
-      {!isMcaApi && !isDeadCommonComponents && (
+      {!isDeadCommonComponents && (
         <>
           <Box mt="6">
             <AboutField label={t('apiDefinition.artifact')}>
@@ -170,11 +194,15 @@ export const ApiDefinitionInfoCard = () => {
       {isMcaApi && (
         <Box mt="6">
           <AboutField label={t('apiDefinition.mcaOperation')}>
-            <LinkComponentDisplayName
-              href={`/mca/components/${entity.metadata.annotations?.['api.depo.be/name']}`}
-              text={`${entity.metadata.annotations?.['api.depo.be/name']}`}
-              type="api"
-            />
+            <Flex gap="2" direction="column" mt="4">
+              {[...mcaOperations].map(([operationId, operationName]) => (
+                <LinkComponentDisplayName
+                  href={`/mca/components/${operationName}`}
+                  text={operationId}
+                  type="api"
+                />
+              ))}
+            </Flex>
           </AboutField>
         </Box>
       )}

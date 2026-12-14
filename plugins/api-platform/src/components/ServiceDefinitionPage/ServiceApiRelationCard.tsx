@@ -4,7 +4,7 @@ import {
   apiPlatformTranslationRef,
   ApiPlatformTranslator,
 } from '../../translation';
-import { Table, useTable, ColumnConfig, Cell } from '@backstage/ui';
+import { Table, useTable, ColumnConfig, Cell, CellText } from '@backstage/ui';
 import {
   Entity,
   parseEntityRef,
@@ -22,6 +22,7 @@ import {
   ANNOTATION_API_NAME,
   ANNOTATION_API_VERSION,
   CATALOG_METADATA_API_NAME,
+  CATALOG_METADATA_API_TYPE,
   CATALOG_METADATA_API_VERSION,
   CATALOG_SPEC_SYSTEM,
 } from '@internal/plugin-api-platform-common';
@@ -35,6 +36,7 @@ type TableRow = {
   name: string;
   version: string;
   system: string;
+  type: string;
 };
 
 const getServiceColumns = (
@@ -42,7 +44,7 @@ const getServiceColumns = (
 ): ColumnConfig<TableRow>[] => [
   {
     label: t('table.columns.name'),
-    width: '50%',
+    width: '40%',
     id: 'name',
     isRowHeader: true,
     cell: ({ system, name, version }: TableRow) =>
@@ -59,6 +61,14 @@ const getServiceColumns = (
           />
         </Cell>
       ),
+  },
+  {
+    label: t('table.columns.type'),
+    width: '10%',
+    id: 'type',
+    cell: ({ type }: TableRow) => (
+      <CellText title={type} />
+    ),
   },
   {
     label: t('table.columns.version'),
@@ -106,6 +116,7 @@ const toRow = (entity: Entity, idx: number): TableRow => ({
   version:
     entity.metadata.annotations?.[ANNOTATION_API_VERSION]?.toString() ?? '?',
   system: entity.spec?.system?.toString() ?? '-',
+  type: entity.metadata.annotations?.[CATALOG_METADATA_API_TYPE]?.toString() ?? '-',
 });
 
 const createLocalEntity = (name: string): Entity =>
