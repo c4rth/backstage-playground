@@ -5,7 +5,7 @@ import {
 } from '@backstage/core-components';
 import { AboutField } from '@backstage/plugin-catalog';
 import { EntityInfoCard } from '@backstage/plugin-catalog-react';
-import { Grid, Text, Link } from '@backstage/ui';
+import { Grid, Text, Link, Flex } from '@backstage/ui';
 import { memo } from 'react';
 import styles from './McaOperationAboutTab.module.css';
 import { convertUrlLocation, UrlLocations } from './convertUrlLocations';
@@ -19,6 +19,9 @@ import {
   ANNOTATION_API_VERSION,
   API_NO_SYSTEM,
 } from '@internal/plugin-api-platform-common';
+import {
+  LinkComponentDisplayName,
+} from '@internal/plugin-components-react';
 
 type McaApiEntity = {
   metadata: {
@@ -31,6 +34,9 @@ type McaApiEntity = {
 };
 
 function getMcaApiLinks(entities: McaApiEntity[]) {
+  if (!entities || entities.length === 0) {
+    return [];
+  }
   return entities.map(entity => {
     const name =
       entity.metadata.annotations?.[ANNOTATION_API_NAME]?.toString() ??
@@ -43,7 +49,7 @@ function getMcaApiLinks(entities: McaApiEntity[]) {
       : '';
 
     return {
-      href: `/api-platform/api/${encodeURIComponent(system)}/${encodeURIComponent(name)}${versionParam}`,
+      href: `/api-platform/mca-api/${encodeURIComponent(system)}/${encodeURIComponent(name)}${versionParam}`,
       label: version ? `${name} ${version}` : name,
       key: `${system}/${name}/${version ?? ''}`,
     };
@@ -148,8 +154,8 @@ export const McaOperationAboutTab = memo<McaOperationAboutTabProps>(
       const operationIds = [
         operationName,
         operationName.startsWith('Operation')
-        ? operationName.slice('Operation'.length)
-        : `Operation${operationName}`
+          ? operationName.slice('Operation'.length)
+          : `Operation${operationName}`
       ];
       const { items } = await catalogApi.getEntities({
         filter: {
@@ -230,17 +236,18 @@ export const McaOperationAboutTab = memo<McaOperationAboutTabProps>(
               {mcaApisError && <ResponseErrorPanel error={mcaApisError} />}
               {!mcaApisError &&
                 (mcaApisLoading || mcaApiLinks.length === 0
-                  ? '-'
-                  : mcaApiLinks.map(api => (
-                    <div key={api.key}>
-                      <Link href={api.href}
-                        color="info"
-                        standalone
-                        weight="bold">
-                        {api.label}
-                      </Link>
-                    </div>
-                  )))}
+                  ? <Text>-</Text>
+                  :
+                  <Flex direction='column'>
+                    {mcaApiLinks.map(api => (
+                       <LinkComponentDisplayName
+                                href={api.href}
+                                text={api.label}
+                                type="api"
+                              />
+                    ))}
+                  </Flex>
+                )}
             </AboutField>
           </Grid.Item>
           {fieldConfigs.map(config => (

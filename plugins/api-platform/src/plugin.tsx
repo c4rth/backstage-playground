@@ -57,7 +57,7 @@ const mcaApiExplorerPage = PageBlueprint.make({
     noHeader: true,
     icon: <RiPuzzleLine fontSize="inherit" />,
     title: apiPlatformMetadata.mcaApis,
-    path: '/mca-api-platform/api',
+    path: '/api-platform/mca-api',
     routeRef: mcaApiPlatformRouteRef,
     loader: () =>
       import('./components/ApiExplorerPage').then(m => <m.ApiExplorerPage type="mca" />),
