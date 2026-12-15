@@ -19,9 +19,12 @@ import {
   apiPlatformServiceRouteRef,
   apiPlatformSystemDefinitionRouteRef,
   apiPlatformSystemRouteRef,
+  mcaApiPlatformApiDefinitionRouteRef,
+  mcaApiPlatformRouteRef,
 } from './routes';
 import {
   RiShapesLine,
+  RiPuzzleLine,
   RiPuzzleFill,
   RiCpuLine,
   RiBookShelfLine,
@@ -48,6 +51,19 @@ const apiExplorerPage = PageBlueprint.make({
   },
 });
 
+const mcaApiExplorerPage = PageBlueprint.make({
+  name: 'mca-api-explorer',
+  params: {
+    noHeader: true,
+    icon: <RiPuzzleLine fontSize="inherit" />,
+    title: apiPlatformMetadata.mcaApis,
+    path: '/mca-api-platform/api',
+    routeRef: mcaApiPlatformRouteRef,
+    loader: () =>
+      import('./components/ApiExplorerPage').then(m => <m.ApiExplorerPage type="mca" />),
+  },
+});
+
 const apiNoSystemPage = PageBlueprint.make({
   name: 'api-no-system',
   params: {
@@ -67,6 +83,19 @@ const apiDefinitionPage = PageBlueprint.make({
     noHeader: true,
     path: '/api-platform/api/:system/:name',
     routeRef: apiPlatformApiDefinitionRouteRef,
+    loader: () =>
+      import('./components/ApiDefinitionPage').then(m => (
+        <m.ApiDefinitionPage />
+      )),
+  },
+});
+
+const mcaApiDefinitionPage = PageBlueprint.make({
+  name: 'mca-api-definition',
+  params: {
+    noHeader: true,
+    path: '/api-platform/mca-api/:system/:name',
+    routeRef: mcaApiPlatformApiDefinitionRouteRef,
     loader: () =>
       import('./components/ApiDefinitionPage').then(m => (
         <m.ApiDefinitionPage />
@@ -252,8 +281,10 @@ export default createFrontendPlugin({
   },
   extensions: [
     apiExplorerPage,
+    mcaApiExplorerPage,
     apiNoSystemPage,
     apiDefinitionPage,
+    mcaApiDefinitionPage,
     serviceExplorerPage,
     serviceDefinitionPage,
     systemExplorerPage,

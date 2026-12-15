@@ -1,5 +1,6 @@
 import { mockApis, renderInTestApp } from '@backstage/frontend-test-utils';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import { ANNOTATION_API_NAME } from '@internal/plugin-api-platform-common';
 import { ApiPlatformBackendClient } from '../../api';
 import { apiPlatformBackendApiRef } from '../../plugin';
 import { ApiTable } from './ApiTable';
@@ -40,9 +41,9 @@ describe('ApiTable type navigation', () => {
     });
   });
 
-  it('starts with mca even when another type is saved, and allows changing it', async () => {
+  it('uses mca without showing or saving the type selector in mca mode', async () => {
     sessionStorage.setItem('apisTablePageType', 'enterprise');
-    renderInTestApp(<ApiTable />, {
+    renderInTestApp(<ApiTable type="mca" />, {
       apis: [[apiPlatformBackendApiRef, api]],
     });
 
@@ -52,16 +53,8 @@ describe('ApiTable type navigation', () => {
       ),
     );
     expect(await screen.findByText(/All MCA APIs/)).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: /API Type/ }));
-    fireEvent.click(screen.getByRole('option', { name: 'Public' }));
-    await waitFor(() =>
-      expect(listApis).toHaveBeenLastCalledWith(
-        expect.objectContaining({ apiType: 'public' }),
-      ),
-    );
-
-    expect(sessionStorage.getItem('apisTablePageType')).toBe('public');
+    expect(screen.queryByRole('button', { name: /API Type/ })).toBeNull();
+    expect(sessionStorage.getItem('apisTablePageType')).toBe('enterprise');
   });
 
   it.each([
@@ -80,5 +73,36 @@ describe('ApiTable type navigation', () => {
         expect.objectContaining({ apiType: expected }),
       ),
     );
+  });
+
+  it.each([
+    ['all', '/api-platform/api'],
+    ['mca', '/api-platform/mca-api'],
+  ] as const)('uses the %s API route for API links', async (type, route) => {
+    listApis.mockResolvedValue({
+      items: [
+        {
+          apiVersion: 'backstage.io/v1alpha1',
+          kind: 'API',
+          metadata: {
+            name: 'example',
+            annotations: { [ANNOTATION_API_NAME]: 'example' },
+          },
+          spec: { system: 'example-system' },
+        },
+      ],
+      offset: 0,
+      limit: 20,
+      totalCount: 1,
+      hasMore: false,
+    });
+
+    renderInTestApp(<ApiTable type={type} />, {
+      apis: [[apiPlatformBackendApiRef, api]],
+    });
+
+    expect(
+      (await screen.findByRole('link', { name: 'example' })).getAttribute('href'),
+    ).toBe(`${route}/example-system/example`);
   });
 });

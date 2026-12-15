@@ -97,7 +97,7 @@ const getData = async (
       };
 };
 
-const getColumns = (t: ApiPlatformTranslator): ColumnConfig<TableRow>[] => [
+const getColumns = (t: ApiPlatformTranslator, type: 'all' | 'mca'): ColumnConfig<TableRow>[] => [
   {
     id: 'name',
     width: '35%',
@@ -107,7 +107,7 @@ const getColumns = (t: ApiPlatformTranslator): ColumnConfig<TableRow>[] => [
     cell: ({ system, name }: TableRow) => (
       <Cell>
         <LinkComponentDisplayName
-          href={`/api-platform/api/${system}/${name}`}
+          href={`/api-platform/${type === 'mca' ? 'mca-api' : 'api'}/${system}/${name}`}
           text={name}
           type="api"
         />
@@ -175,7 +175,11 @@ function getTitle(
   );
 }
 
-export const ApiTable = () => {
+type ApiTableProps = {
+  type?: 'all' | 'mca';
+};
+
+export const ApiTable = ({ type = 'all' }: ApiTableProps) => {
   const { t } = useTranslationRef(apiPlatformTranslationRef);
   const apiPlatformApi = useApi(apiPlatformBackendApiRef);
   const [countRows, setCountRows] = useState(0);
@@ -185,7 +189,7 @@ export const ApiTable = () => {
   const { initialValue: storedType, storeValue: storeSelectedType } =
     useStoredValue<OpenApiType>(STORAGE_TYPE_KEY, 'all');
   const [selectedType, setSelectedType] = useState<OpenApiType>(() =>
-    storedType,
+    type === 'mca' ? 'mca' : storedType,
   );
   const { initialValue, storeValue } = useStoredValue(STORAGE_SEARCH_KEY);
 
@@ -256,24 +260,26 @@ export const ApiTable = () => {
                   handleOwnershipChange={setOwnershipType}
                 />
 
-                <Box mx="4" style={{ width: '10em' }}>
-                  <Select
-                    name="apiType"
-                    size="medium"
-                    value={selectedType}
-                    onChange={selected => {
-                      const selectedApiType = OPENAPITYPE_LIST.find(
-                        option => option === selected,
-                      );
-                      if (selectedApiType) {
-                        setSelectedType(selectedApiType);
-                        storeSelectedType(selectedApiType);
-                      }
-                    }}
-                    aria-label={t('apiTable.typeLabel')}
-                    options={getApiTypes(t)}
-                  />
-                </Box>
+                {type !== 'mca' && (
+                  <Box mx="4" style={{ width: '10em' }}>
+                    <Select
+                      name="apiType"
+                      size="medium"
+                      value={selectedType}
+                      onChange={selected => {
+                        const selectedApiType = OPENAPITYPE_LIST.find(
+                          option => option === selected,
+                        );
+                        if (selectedApiType) {
+                          setSelectedType(selectedApiType);
+                          storeSelectedType(selectedApiType);
+                        }
+                      }}
+                      aria-label={t('apiTable.typeLabel')}
+                      options={getApiTypes(t)}
+                    />
+                  </Box>
+                )}
                 <SearchField
                   placeholder={t('table.filterPlaceholder')}
                   value={search.value}
@@ -293,7 +299,7 @@ export const ApiTable = () => {
           <Table
             key={`table-${selectedType}-${ownershipType}`}
             {...tableProps}
-            columnConfig={getColumns(t)}
+            columnConfig={getColumns(t, type)}
             emptyState={<div>{t('table.empty')}</div>}
             className="denseTable"
           />
